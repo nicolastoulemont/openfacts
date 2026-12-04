@@ -1,25 +1,17 @@
-import { type Country, countries, regionOf, type ResolvedView } from "@repo/domain"
-import {
-  type Area,
-  banded,
-  type Band,
-  type BoundaryCredit,
-  load,
-  offMap,
-  path,
-  shades,
-  type Sheet,
-} from "@repo/maps"
+import type { Country, Ranked, Year } from "@repo/domain"
+import type { Border, Credit, Tone } from "@understudy-build/minimal-map-charts"
+import { Match, Predicate } from "effect"
 import { use, useId } from "react"
 import { useTranslation } from "react-i18next"
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip"
 
+import { derived, type Drawing, drawings, shares, step } from "./map.ts"
 import { shading } from "./palette.ts"
 import { useFormat } from "./useFormat.ts"
 
 interface AreasProps {
-  areas: ReadonlyArray<Area>
+  areas: ReadonlyArray<Border>
 }
 
 // Names on the main map and insets share pointer and keyboard behaviour.
@@ -35,7 +27,7 @@ const Areas = ({ areas }: AreasProps) =>
           role="img"
           aria-label={area.name}
           tabIndex={0}
-          d={path(area.outline)}
+          d={area.path}
           fill="transparent"
           className="stroke-background focus:stroke-foreground focus:outline-none"
           strokeWidth={1.5}
@@ -44,153 +36,17 @@ const Areas = ({ areas }: AreasProps) =>
     />
   ))
 
-const ONSNote = () => {
+interface CreditNoteProps {
+  credit: Credit
+}
+
+// Who drew the boundaries, under which licence, and where to get the adapted
+// data when the licence asks for it.
+const CreditNote = ({ credit }: CreditNoteProps) => {
   const { t } = useTranslation("explore")
 
   return (
     <p className="text-sm text-muted-foreground">
-      {t(
-        ($) =>
-          $[
-            "UK boundaries show 12 statistical regions: nine English regions, Scotland, Wales and Northern Ireland. Colour shows the national value."
-          ],
-      )}{" "}
-      {t(($) => $["Insets use different scales."])}{" "}
-      <a
-        href="https://ckan.publishing.service.gov.uk/dataset/international-territorial-level-1-january-2025-boundaries-uk-buc"
-        className="underline underline-offset-4"
-      >
-        {t(($) => $["Boundaries: Office for National Statistics, January 2025."])}
-      </a>{" "}
-      <a
-        href="https://www.ons.gov.uk/methodology/geography/licences/"
-        className="underline underline-offset-4"
-      >
-        {t(
-          ($) =>
-            $[
-              "Source: Office for National Statistics licensed under the Open Government Licence v.3.0"
-            ],
-        )}
-      </a>{" "}
-      {t(($) => $["Contains OS data © Crown copyright and database right 2025"])}
-    </p>
-  )
-}
-
-const TailteNote = () => {
-  const { t } = useTranslation("explore")
-
-  return (
-    <p className="text-sm text-muted-foreground">
-      {t(($) => $["Borders show regions. Colour shows the national value, not regional values."])}{" "}
-      {t(($) => $["Shows 31 local authority areas."])} {t(($) => $["Insets use different scales."])}{" "}
-      <a
-        href="https://www.arcgis.com/home/item.html?id=ed592af6f0444bf1b0becdb5925f9477"
-        className="underline underline-offset-4"
-      >
-        {t(($) => $["Boundaries: © Tailte Éireann, 2024."])}
-      </a>{" "}
-      <a
-        href="https://creativecommons.org/licenses/by/4.0/"
-        className="underline underline-offset-4"
-      >
-        {t(($) => $["CC BY 4.0. Simplified for display."])}
-      </a>
-    </p>
-  )
-}
-
-const LandBoardNote = () => {
-  const { t } = useTranslation("explore")
-
-  return (
-    <p className="text-sm text-muted-foreground">
-      {t(($) => $["Borders show regions. Colour shows the national value, not regional values."])}{" "}
-      {t(($) => $["Shows 15 counties."])} {t(($) => $["Insets use different scales."])}{" "}
-      <a
-        href="https://geoportaal.maaruum.ee/eng/spatial-data/administrative-and-settlement-division-p312.html"
-        className="underline underline-offset-4"
-      >
-        {t(($) => $["Boundaries: Estonian Land and Spatial Development Board, 12 November 2026."])}
-      </a>
-    </p>
-  )
-}
-
-interface NaturalEarthNoteProps {
-  sheet: Sheet
-}
-
-const NaturalEarthNote = ({ sheet }: NaturalEarthNoteProps) => {
-  const { t } = useTranslation("explore")
-  const country = sheet.subdivisions?.country
-
-  return (
-    <p className="text-sm text-muted-foreground">
-      {t(($) => $["Borders show regions. Colour shows the national value, not regional values."])}{" "}
-      {sheet.insets.length === 0 ? null : <>{t(($) => $["Insets use different scales."])} </>}
-      {country === "GRC" ? (
-        <>{t(($) => $["Shows 13 regions and the self-governed territory of Mount Athos."])} </>
-      ) : null}
-      {country === "USA" ? (
-        <>{t(($) => $["Shows the 50 states and Washington, DC. US territories are not shown."])} </>
-      ) : null}
-      {country === "AUS" ? (
-        <>
-          {t(
-            ($) =>
-              $[
-                "Shows six states, the Northern Territory, the Australian Capital Territory and Jervis Bay. External territories are not shown."
-              ],
-          )}{" "}
-        </>
-      ) : null}
-      {country === "NLD" ? (
-        <>
-          {t(
-            ($) =>
-              $[
-                "Caribbean municipalities are shown for location only; the national value is not applied to them."
-              ],
-          )}{" "}
-        </>
-      ) : null}
-      {country === "NZL" ? (
-        <>
-          {t(
-            ($) =>
-              $[
-                "Shows 16 regions and the Chatham Islands. Outlying island groups are context only. The Cook Islands, Niue and Tokelau are not included."
-              ],
-          )}{" "}
-        </>
-      ) : null}
-      <a
-        href="https://www.naturalearthdata.com/downloads/10m-cultural-vectors/10m-admin-1-states-provinces/"
-        className="underline underline-offset-4"
-      >
-        {t(($) => $["Boundaries: Natural Earth, Admin 1, v5.1.2."])}
-      </a>
-    </p>
-  )
-}
-
-interface BoundaryNoteProps {
-  country: Country
-  credit: BoundaryCredit
-  insets: boolean
-}
-
-const BoundaryNote = ({ country, credit, insets }: BoundaryNoteProps) => {
-  const { t } = useTranslation("explore")
-
-  return (
-    <p className="text-sm text-muted-foreground">
-      {t(($) => $["Borders show regions. Colour shows the national value, not regional values."])}{" "}
-      {credit.kind === "Statistical" ? <>{t(($) => $["Statistical regions"])}. </> : null}
-      {credit.kind === "Geographic" ? <>{t(($) => $["Geographic areas"])}. </> : null}
-      {insets ? <>{t(($) => $["Insets use different scales."])} </> : null}
       <a href={credit.url} className="underline underline-offset-4">
         {t(($) => $["Boundaries: {{publisher}}, {{vintage}}."], {
           publisher: credit.publisher,
@@ -200,10 +56,10 @@ const BoundaryNote = ({ country, credit, insets }: BoundaryNoteProps) => {
       <a href={credit.licenseUrl} className="underline underline-offset-4">
         {t(($) => $["{{license}}. Adapted for display."], { license: credit.license })}
       </a>
-      {credit.license.startsWith("ODbL") || credit.license.startsWith("CC BY-SA") ? (
+      {shares(credit) ? (
         <>
           {" "}
-          <a href={`/boundaries/${country}.zip`} download className="underline underline-offset-4">
+          <a href={derived} className="underline underline-offset-4">
             {t(($) => $["Download boundary data"])}
           </a>
         </>
@@ -281,6 +137,29 @@ const ScopeNote = ({ country }: ScopeNoteProps) => {
         ],
     ),
     KOR: t(($) => $["Shows 16 first-level units after the July 2026 Jeonnam-Gwangju merger."]),
+    GBR: t(($) => $["Shows nine English regions, Scotland, Wales and Northern Ireland."]),
+    IRL: t(($) => $["Shows 31 local authority areas."]),
+    EST: t(($) => $["Shows 15 counties."]),
+    GRC: t(($) => $["Shows 13 regions and the self-governed territory of Mount Athos."]),
+    USA: t(($) => $["Shows the 50 states and Washington, DC. US territories are not shown."]),
+    AUS: t(
+      ($) =>
+        $[
+          "Shows six states, the Northern Territory, the Australian Capital Territory and Jervis Bay. External territories are not shown."
+        ],
+    ),
+    NLD: t(
+      ($) =>
+        $[
+          "Caribbean municipalities are shown for location only; the national value is not applied to them."
+        ],
+    ),
+    NZL: t(
+      ($) =>
+        $[
+          "Shows 16 regions and the Chatham Islands. Outlying island groups are context only. The Cook Islands, Niue and Tokelau are not included."
+        ],
+    ),
   }
 
   const note = notes[country]
@@ -288,63 +167,51 @@ const ScopeNote = ({ country }: ScopeNoteProps) => {
   return note === undefined ? null : <p className="text-sm text-muted-foreground">{note}</p>
 }
 
-interface SourceNoteProps {
-  sheet: Sheet
+interface RegionsNoteProps {
+  drawing: Drawing
 }
 
-// Each publisher's scope and boundary attribution stay beside its country maps.
-const SourceNote = ({ sheet }: SourceNoteProps) => {
-  const { subdivisions } = sheet
+// A country's map draws its regions in the national colour, so the note says
+// what the borders show and that the colour is not theirs.
+const RegionsNote = ({ drawing }: RegionsNoteProps) => {
+  const { t } = useTranslation("explore")
+  const { sheet, scene } = drawing
 
-  if (subdivisions === undefined) return null
+  if (!Predicate.isTagged(sheet, "Country")) return null
 
-  if (subdivisions.source === "Boundary")
-    return (
-      <BoundaryNote
-        country={subdivisions.country}
-        credit={subdivisions.credit}
-        insets={sheet.insets.length > 0}
-      />
-    )
+  // The regions' credit comes last, after any for the country's outline.
+  const kind = scene.credits.at(-1)?.kind
 
-  if (subdivisions.source === "ONS") return <ONSNote />
-
-  if (subdivisions.source === "Tailte") return <TailteNote />
-
-  if (subdivisions.source === "LandBoard") return <LandBoardNote />
-
-  return <NaturalEarthNote sheet={sheet} />
-}
-
-interface MapNoteProps {
-  sheet: Sheet
-}
-
-const MapNote = ({ sheet }: MapNoteProps) =>
-  sheet.subdivisions === undefined ? null : (
+  return (
     <>
-      <SourceNote sheet={sheet} />
-      <ScopeNote country={sheet.subdivisions.country} />
+      <p className="text-sm text-muted-foreground">
+        {t(($) => $["Borders show regions. Colour shows the national value, not regional values."])}
+        {kind === "Statistical" ? <> {t(($) => $["Statistical regions"])}.</> : null}
+        {kind === "Geographic" ? <> {t(($) => $["Geographic areas"])}.</> : null}
+        {scene.insets.length > 0 ? <> {t(($) => $["Insets use different scales."])}</> : null}
+      </p>
+      <ScopeNote country={sheet.country} />
     </>
   )
+}
 
 interface RankingMapProps {
-  // One year's values.
-  resolved: ResolvedView
-  // The shades of a map over time, fixed across its span.
-  bands?: ReadonlyArray<Band> | undefined
+  // Every year of a ranking over time, or its one year.
+  resolved: Ranked
+  // The year shown, inside the span of a ranking over time.
+  year?: Year | undefined
 }
 
 // A map shaded by rank, or for a map over time by value on bands fixed across
 // its span, with a key of each shade's values. A supported country gets its
 // own map; comparisons use the first region holding every country, else the
-// world. An indicator with a direction
-// shades from green for better to red for worse, and its key says which way
-// is better. It suspends while that map's outlines load. A country without a
-// value, or not asked for, stays blank; the land around a region is fainter
-// still. A note names the countries too small to draw; the data table lists
-// every value.
-export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
+// world. An indicator with a direction shades from green for better to red
+// for worse, and its key says which way is better. It suspends while that
+// map's outlines load. A country without a value, or not asked for, stays
+// blank; the land around a region is fainter still. A note names the
+// countries too small to draw; the data table lists every value. Every map
+// credits who drew its boundaries.
+export const RankingMap = ({ resolved, year = resolved.view.year }: RankingMapProps) => {
   const { phrase } = useFormat()
 
   const { formatValue, countryName, formatCompact } = useFormat()
@@ -352,49 +219,34 @@ export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
   const { t } = useTranslation("explore")
 
   const caption = useId()
-  const region = regionOf(resolved.view.countries)
-  const sheet = use(load(resolved.view.countries))
-
-  const { byCountry, key } =
-    bands === undefined
-      ? shades(resolved.observations)
-      : { byCountry: banded(resolved.observations, bands), key: bands }
+  const drawing = use(drawings(resolved))(year)
+  const { sheet, scene, key } = drawing
 
   const paint = shading(resolved.direction)
   const better = phrase(resolved.direction)
 
-  const values = new Map(resolved.observations.map((each) => [each.country, each.value]))
+  const fillOf = (tone: Tone) =>
+    tone.kind === "shade" || tone.kind === "middle" ? paint(step(tone)) : "var(--border)"
 
-  const hidden = offMap(
-    sheet,
-    resolved.observations.map((each) => each.country),
-  )
+  const valueOf = (value: number | undefined) =>
+    value === undefined ? t(($) => $["No data"]) : formatValue(value)
 
-  const fillOf = (country: Country) => {
-    const shade = byCountry.get(country)
-
-    return shade === undefined ? "var(--border)" : paint(shade)
-  }
-
-  const valueOf = (country: Country) => {
-    const value = values.get(country)
-
-    return value === undefined ? t(($) => $["No data"]) : formatValue(value)
-  }
+  const national = Predicate.isTagged(sheet, "Country") ? sheet.country : undefined
+  const values = new Map(scene.rows.map((row) => [row.country, row.value]))
+  const onMap = new Set(scene.borders.map((area) => area.code))
 
   return (
     <figure className="flex flex-col gap-3" aria-labelledby={caption}>
       <figcaption id={caption} className="sr-only">
         {t(($) => $["{{value1}} {{value2}} countries by {{value3}}{{value4}}"], {
-          value1:
-            sheet.subdivisions !== undefined
-              ? t(($) => $["Map of {{region}}"], {
-                  region: countryName(sheet.subdivisions.country),
-                })
-              : region === undefined
-                ? t(($) => $["World map"])
-                : t(($) => $["Map of {{region}}"], { region: region.name }),
-          value2: bands === undefined ? t(($) => $["ranking"]) : t(($) => $["shading"]),
+          value1: Match.valueTags(sheet, {
+            Country: ({ country }) =>
+              t(($) => $["Map of {{region}}"], { region: countryName(country) }),
+            Region: ({ region }) => t(($) => $["Map of {{region}}"], { region: region.name }),
+            World: () => t(($) => $["World map"]),
+          }),
+          value2:
+            resolved.view.span === undefined ? t(($) => $["ranking"]) : t(($) => $["shading"]),
           value3: resolved.title,
           value4: better === undefined ? "" : `, ${better.toLowerCase()}`,
         })}
@@ -405,50 +257,48 @@ export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
         {({ payload }) => (
           <>
             <svg
-              viewBox={`0 0 ${sheet.width} ${sheet.height}`}
+              viewBox={`0 0 ${scene.width} ${scene.height}`}
               className="h-auto max-h-[70svh] w-full"
-              aria-hidden={sheet.subdivisions === undefined ? true : undefined}
-              role={sheet.subdivisions === undefined ? undefined : "group"}
-              aria-label={
-                sheet.subdivisions === undefined
-                  ? undefined
-                  : countryName(sheet.subdivisions.country)
-              }
+              aria-hidden={national === undefined ? true : undefined}
+              role={national === undefined ? undefined : "group"}
+              aria-label={national === undefined ? undefined : countryName(national)}
             >
-              <path d={path(sheet.land)} className="fill-muted/60" />
-              {countries.flatMap(({ code }) => {
-                const outline = sheet.outlines[code]
-                const label = `${countryName(code)}: ${valueOf(code)}`
+              <path d={scene.land} className="fill-muted/60" />
+              {scene.shapes.map((outline) => {
+                const label = `${countryName(outline.country)}: ${valueOf(outline.value)}`
 
-                return outline === undefined
-                  ? []
-                  : [
-                      <TooltipTrigger
-                        key={code}
-                        payload={label}
-                        render={
-                          <path
-                            aria-label={label}
-                            d={path(outline)}
-                            className="stroke-background motion-safe:transition-[fill] motion-safe:duration-500"
-                            fill={fillOf(code)}
-                            strokeWidth={0.5}
-                          />
-                        }
-                      />,
-                    ]
+                return (
+                  <TooltipTrigger
+                    key={outline.country}
+                    payload={label}
+                    render={
+                      <path
+                        aria-label={label}
+                        d={outline.path}
+                        className="stroke-background motion-safe:transition-[fill] motion-safe:duration-500"
+                        fill={fillOf(outline.tone)}
+                        strokeWidth={0.5}
+                      />
+                    }
+                  />
+                )
               })}
-              <Areas areas={sheet.subdivisions?.areas ?? []} />
+              <Areas areas={scene.borders} />
             </svg>
-            {sheet.insets.length > 0 ? (
+            {scene.insets.length > 0 ? (
               <ul className="grid grid-cols-4 gap-2 sm:grid-cols-8">
-                {sheet.insets.map((inset) => {
+                {scene.insets.map((inset) => {
                   const value =
-                    inset.coverage === "Context"
+                    inset.tone.kind === "context"
                       ? t(($) => $["Location only; national value not applied."])
-                      : valueOf(inset.country)
+                      : valueOf(values.get(inset.country))
 
                   const label = `${inset.name}, ${countryName(inset.country)}: ${value}`
+
+                  // An inset that enlarges areas the main map also draws
+                  // names only the areas it alone holds.
+                  const own = inset.borders.filter((area) => !onMap.has(area.code))
+                  const enlarged = inset.borders.filter((area) => onMap.has(area.code))
 
                   return (
                     <li
@@ -458,31 +308,36 @@ export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
                       <svg
                         viewBox={`0 0 ${inset.width} ${inset.height}`}
                         className="h-auto w-full rounded-sm border"
-                        aria-hidden={inset.areas === undefined ? true : undefined}
-                        role={inset.areas === undefined ? undefined : "group"}
-                        aria-label={inset.areas === undefined ? undefined : inset.name}
+                        aria-hidden={own.length === 0 ? true : undefined}
+                        role={own.length === 0 ? undefined : "group"}
+                        aria-label={own.length === 0 ? undefined : inset.name}
                       >
                         <TooltipTrigger
                           payload={label}
                           render={
                             <path
                               aria-label={label}
-                              d={path(inset.outline)}
+                              d={inset.path}
                               stroke={
-                                inset.areas === undefined && sheet.subdivisions !== undefined
+                                inset.borders.length === 0 && national !== undefined
                                   ? "var(--border)"
                                   : undefined
                               }
                               strokeWidth={1.5}
-                              fill={
-                                inset.coverage === "Context"
-                                  ? "var(--border)"
-                                  : fillOf(inset.country)
-                              }
+                              fill={fillOf(inset.tone)}
                             />
                           }
                         />
-                        <Areas areas={inset.areas ?? []} />
+                        {enlarged.map((area) => (
+                          <path
+                            key={area.code}
+                            d={area.path}
+                            fill="transparent"
+                            className="stroke-background"
+                            strokeWidth={1.5}
+                          />
+                        ))}
+                        <Areas areas={own} />
                       </svg>
                       {inset.name}
                     </li>
@@ -494,12 +349,19 @@ export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
           </>
         )}
       </Tooltip>
-      <MapNote sheet={sheet} />
+      <RegionsNote drawing={drawing} />
+      {scene.credits.map((credit) => (
+        <CreditNote key={`${credit.publisher} ${credit.vintage}`} credit={credit} />
+      ))}
       <ul className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
         {better === undefined ? null : <li className="text-foreground">{better}</li>}
         {key.map(({ shade, low, high }) => (
-          <li key={shade} className="flex items-center gap-1.5">
-            <span className="size-3 rounded-sm" style={{ background: paint(shade) }} aria-hidden />
+          <li key={step(shade)} className="flex items-center gap-1.5">
+            <span
+              className="size-3 rounded-sm"
+              style={{ background: paint(step(shade)) }}
+              aria-hidden
+            />
             {low === high ? formatCompact(low) : `${formatCompact(low)}–${formatCompact(high)}`}
           </li>
         ))}
@@ -508,10 +370,10 @@ export const RankingMap = ({ resolved, bands }: RankingMapProps) => {
           {t(($) => $["No data"])}
         </li>
       </ul>
-      {hidden.length > 0 ? (
+      {scene.missing.length > 0 ? (
         <p className="text-sm text-muted-foreground">
           {t(($) => $["Too small to show on this map: {{value}}."], {
-            value: hidden.map(countryName).join(", "),
+            value: scene.missing.map(countryName).join(", "),
           })}
         </p>
       ) : null}

@@ -3,7 +3,7 @@
 // `pnpm --filter @repo/web run glyphs` after changing a face below.
 import { readFileSync, writeFileSync } from "node:fs"
 
-import { labels } from "@repo/maps/labels"
+import { cite, draw, sheetIds } from "@understudy-build/minimal-map-charts"
 // opentype.js ships CommonJS, which Node exposes as a default export only.
 // oxlint-disable-next-line import/default
 import opentype from "opentype.js"
@@ -15,9 +15,13 @@ const faces = [
 ]
 
 // Printable ASCII covers every World Bank indicator and economy name, apart
-// from the en dash. Cards add punctuation, boundary credits and accented
-// inset names such as Réunion, Juan Fernández and Salas y Gómez.
-const names = await labels()
+// from the en dash. Cards add punctuation, and every map's boundary credits
+// and accented inset names such as Réunion, Juan Fernández and Salas y Gómez.
+const drawn = await Promise.all(sheetIds.map((sheet) => draw({ sheet })))
+
+const names = drawn.flatMap((each) =>
+  each.ok ? each.scene.insets.map((inset) => inset.name).concat(each.scene.credits.map(cite)) : [],
+)
 
 const characters = [
   ...new Set([

@@ -33,7 +33,7 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      # Keep package checks across runners, so changing web does not rerun maps.
+      # Keep package checks across runners, so an unchanged package reuses its results.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: &task-cache
           path: .turbo/cache
@@ -123,8 +123,6 @@ jobs:
       - if: env.OPEN == 'true'
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *task-cache
-      - if: env.OPEN == 'true'
-        run: pnpm turbo run build --filter=@repo/maps
       - if: env.OPEN == 'true'
         run: pnpm --filter @repo/infra exec alchemy deploy --yes --stage "$STAGE"
       - if: env.OPEN == 'false'
@@ -271,7 +269,6 @@ jobs:
           require-lockfile: true
       - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with: *task-cache
-      - run: pnpm turbo run build --filter=@repo/maps
       - run: pnpm --filter @repo/infra exec alchemy deploy --yes --stage "$STAGE"
       - *build
 
