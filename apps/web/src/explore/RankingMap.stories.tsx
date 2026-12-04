@@ -1,14 +1,13 @@
 import {
   type Country,
-  inYear,
   isRanked,
+  type Ranked,
   Ranking,
   type Region,
   regions,
   type ResolvedView,
   Year,
 } from "@repo/domain"
-import { bands } from "@repo/maps"
 import type { Meta, StoryObj } from "@storybook/react-vite"
 
 import { RankingMap } from "./RankingMap.tsx"
@@ -18,10 +17,16 @@ import overTime from "./recorded/map-over-time.json"
 import recorded from "./recorded/map.json"
 import population from "./recorded/population.json"
 
+const ranked = (resolved: ResolvedView): Ranked => {
+  if (!isRanked(resolved)) throw new Error("The recording is not a ranking")
+
+  return resolved
+}
+
 const meta = {
   title: "Charts/Map",
   component: RankingMap,
-  args: { resolved: decode(recorded) },
+  args: { resolved: ranked(decode(recorded)) },
 } satisfies Meta<typeof RankingMap>
 
 export default meta
@@ -36,21 +41,25 @@ const within = (id: Region["id"]) => {
   const region = regions.find((each) => each.id === id)
   const holds = (code: string) => region?.countries.some((country) => country === code) ?? false
 
-  return decode({
-    ...recorded,
-    view: { ...recorded.view, countries: recorded.view.countries.filter(holds) },
-    observations: recorded.observations.filter((each) => holds(each.country)),
-    missing: recorded.missing.filter(holds),
-  })
+  return ranked(
+    decode({
+      ...recorded,
+      view: { ...recorded.view, countries: recorded.view.countries.filter(holds) },
+      observations: recorded.observations.filter((each) => holds(each.country)),
+      missing: recorded.missing.filter(holds),
+    }),
+  )
 }
 
 const countryMap = (country: Country) =>
-  decode({
-    ...recorded,
-    view: { ...recorded.view, countries: [country] },
-    observations: recorded.observations.filter((each) => each.country === country),
-    missing: [],
-  })
+  ranked(
+    decode({
+      ...recorded,
+      view: { ...recorded.view, countries: [country] },
+      observations: recorded.observations.filter((each) => each.country === country),
+      missing: [],
+    }),
+  )
 
 export const Germany: Story = { args: { resolved: countryMap("DEU") } }
 
@@ -220,8 +229,8 @@ export const Caribbean: Story = { args: { resolved: within("caribbean") } }
 export const NortheastAsia: Story = { args: { resolved: within("northeast-asia") } }
 
 // A map of one year of a change recording, keeping its values that year.
-const yearOf = (recording: typeof change | typeof population, year: number): ResolvedView => {
-  const resolved = decode(recording)
+const yearOf = (recording: typeof change | typeof population, year: number): Ranked => {
+  const resolved = ranked(decode(recording))
 
   return {
     ...resolved,
@@ -261,12 +270,7 @@ export const NeutralDark: Story = {
 
 // Life expectancy in Africa from 1990 to 2023, shown in 2023 on value bands
 // fixed across the span.
-const moving = decode(overTime)
-
-const overTimeArgs = {
-  resolved: isRanked(moving) ? inYear(moving, moving.view.year) : moving,
-  bands: bands(moving.observations),
-}
+const overTimeArgs = { resolved: ranked(decode(overTime)) }
 
 export const OverTime: Story = { args: overTimeArgs }
 

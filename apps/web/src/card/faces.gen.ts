@@ -918,15 +918,6 @@ export const title: Face = {
       height: 20,
       alpha: "3aa74ffa3cc8000029964ff94ff94ff94ff94ff94ff94ff94ff94ff94ff94ff94ff94ff94ff94ff9",
     },
-    í: {
-      advance: 5.92,
-      left: 1,
-      top: -17,
-      width: 5,
-      height: 17,
-      alpha:
-        "0022104ff70bfc02ee30000005bb407ff507ff507ff507ff507ff507ff507ff507ff507ff507ff507ff50",
-    },
     ë: {
       advance: 13,
       left: 0,
@@ -936,23 +927,23 @@ export const title: Face = {
       alpha:
         "000bb906bb300000efc08ff300000bb906bb30000000000000000003aefeb4000006fffffff70003ffe636dff300aff40003ffa00efd00000dfe02fffffffffff12fffeeeeeeee21ffd0000000000cff20001986005ffc302aff9000afffffffd100007efffe91000000034310000",
     },
-    Å: {
-      advance: 15.69,
+    č: {
+      advance: 12.76,
       left: 0,
-      top: -21,
-      width: 16,
-      height: 21,
+      top: -17,
+      width: 13,
+      height: 18,
       alpha:
-        "0000008ec3000000000005f7cc000000000006e18e000000000001dff800000000000015400000000000019995000000000007fffd00000000000cffff30000000002ffcff90000000008ff4dfe000000000dfe08ff500000004ff903ffa00000009ff400dff1000000efe0007ff6000005ffa2224ffb00000affffffffff20001fffffffffff70006ffa555555ffc000cff3000000cff302ffd00000006ff807ff700000001ffd0",
+        "00034100440000005fb07f90000000afafe100000002dee5000000000000000000003aefeb6000006fffffffb0003fff846dff800aff60002ffe00efe0000078712ffc0000000002ffc0000000001ffe0000056600cff40001ffe005ffd412bff90009fffffffc100007effff91000000034310000",
     },
-    ī: {
+    ï: {
       advance: 5.92,
-      left: -1,
+      left: 0,
       top: -16,
-      width: 8,
+      width: 6,
       height: 16,
       alpha:
-        "299999913ffffff22888888100000000005bb400007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500",
+        "9c78c7bf8af97a67a600000005bb4007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff50",
     },
     û: {
       advance: 13.13,
@@ -990,6 +981,33 @@ export const title: Face = {
       alpha:
         "000000000000000000000000cfd1000000000003ff5000000000000afa0000000000000110000000000017ceeeb610000005efffffffd300005fffd98aeffe2001eff900001bffb007ffc0000001eff30bff500000008ff80eff100000004ffb0ffe000000002ffc1ffe000000002ffc0fff000000003ffc0dff300000006ff909ff80000000cff503fff4000006ffe1009fff8324afff60000bfffffffff80000006dfffffc40000000002454200000",
     },
+    Å: {
+      advance: 15.69,
+      left: 0,
+      top: -21,
+      width: 16,
+      height: 21,
+      alpha:
+        "0000008ec3000000000005f7cc000000000006e18e000000000001dff800000000000015400000000000019995000000000007fffd00000000000cffff30000000002ffcff90000000008ff4dfe000000000dfe08ff500000004ff903ffa00000009ff400dff1000000efe0007ff6000005ffa2224ffb00000affffffffff20001fffffffffff70006ffa555555ffc000cff3000000cff302ffd00000006ff807ff700000001ffd0",
+    },
+    í: {
+      advance: 5.92,
+      left: 1,
+      top: -17,
+      width: 5,
+      height: 17,
+      alpha:
+        "0022104ff70bfc02ee30000005bb407ff507ff507ff507ff507ff507ff507ff507ff507ff507ff507ff50",
+    },
+    ī: {
+      advance: 5.92,
+      left: -1,
+      top: -16,
+      width: 8,
+      height: 16,
+      alpha:
+        "299999913ffffff22888888100000000005bb400007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500007ff500",
+    },
     Î: {
       advance: 6.38,
       left: -1,
@@ -998,24 +1016,6 @@ export const title: Face = {
       height: 21,
       alpha:
         "0012210000affe1004fd8fa01df30cf50110001100299600004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900004ff900",
-    },
-    ï: {
-      advance: 5.92,
-      left: 0,
-      top: -16,
-      width: 6,
-      height: 16,
-      alpha:
-        "9c78c7bf8af97a67a600000005bb4007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff5007ff50",
-    },
-    č: {
-      advance: 12.76,
-      left: 0,
-      top: -17,
-      width: 13,
-      height: 18,
-      alpha:
-        "00034100440000005fb07f90000000afafe100000002dee5000000000000000000003aefeb6000006fffffffb0003fff846dff800aff60002ffe00efe0000078712ffc0000000002ffc0000000001ffe0000056600cff40001ffe005ffd412bff90009fffffffc100007effff91000000034310000",
     },
     ñ: {
       advance: 13.22,
@@ -1790,14 +1790,6 @@ export const body: Face = {
       height: 12,
       alpha: "738331c5c5c5c5c5c5c5c5c5",
     },
-    í: {
-      advance: 3.17,
-      left: 1,
-      top: -10,
-      width: 3,
-      height: 10,
-      alpha: "160880300d20e20e20e20e20e20e20",
-    },
     ë: {
       advance: 7.29,
       left: 0,
@@ -1806,22 +1798,21 @@ export const body: Face = {
       height: 11,
       alpha: "003021000f3b70001110003cfe601e603e45d111996edddd95c000001e501c604eee900002100",
     },
-    Å: {
-      advance: 8.7,
+    č: {
+      advance: 7.1,
       left: 0,
-      top: -13,
-      width: 9,
-      height: 13,
-      alpha:
-        "000120000000a95000000aa5000000260000000af5000001e7b000006b1e10000c60b60002f106c0007eaabf200d8666b803e10005d09a00001e3",
-    },
-    ī: {
-      advance: 3.17,
-      left: -1,
       top: -10,
-      width: 5,
+      width: 7,
+      height: 11,
+      alpha: "0061430006bc00000420003cfe801d702d65d000346b000005d000441e501d604eef900002100",
+    },
+    ï: {
+      advance: 3.17,
+      left: 0,
+      top: -10,
+      width: 3,
       height: 10,
-      alpha: "011102ddd40000000d2000e2000e2000e2000e2000e2000e20",
+      alpha: "324c7f0000d20e20e20e20e20e20e2",
     },
     û: {
       advance: 7.48,
@@ -1856,6 +1847,31 @@ export const body: Face = {
       alpha:
         "00001b20000000670000000466200001ceabf8000bb1003e502f200007b05c000003e06b000002f05d000004e01f300009a009d3006f30009feed5000001320000",
     },
+    Å: {
+      advance: 8.7,
+      left: 0,
+      top: -13,
+      width: 9,
+      height: 13,
+      alpha:
+        "000120000000a95000000aa5000000260000000af5000001e7b000006b1e10000c60b60002f106c0007eaabf200d8666b803e10005d09a00001e3",
+    },
+    í: {
+      advance: 3.17,
+      left: 1,
+      top: -10,
+      width: 3,
+      height: 10,
+      alpha: "160880300d20e20e20e20e20e20e20",
+    },
+    ī: {
+      advance: 3.17,
+      left: -1,
+      top: -10,
+      width: 5,
+      height: 10,
+      alpha: "011102ddd40000000d2000e2000e2000e2000e2000e2000e20",
+    },
     Î: {
       advance: 3.51,
       left: -1,
@@ -1863,22 +1879,6 @@ export const body: Face = {
       width: 5,
       height: 12,
       alpha: "02b80093930031000c5000c5000c5000c5000c5000c5000c5000c5000c50",
-    },
-    ï: {
-      advance: 3.17,
-      left: 0,
-      top: -10,
-      width: 3,
-      height: 10,
-      alpha: "324c7f0000d20e20e20e20e20e20e2",
-    },
-    č: {
-      advance: 7.1,
-      left: 0,
-      top: -10,
-      width: 7,
-      height: 11,
-      alpha: "0061430006bc00000420003cfe801d702d65d000346b000005d000441e501d604eef900002100",
     },
     ñ: {
       advance: 7.55,
@@ -2583,7 +2583,6 @@ export const label: Face = {
       alpha: "001c100023007500664b00c30d12c008777002cc2000bb00029600088000",
     },
     İ: { advance: 2.97, left: 1, top: -10, width: 1, height: 10, alpha: "c4ceeeeeee" },
-    í: { advance: 2.68, left: 0, top: -8, width: 3, height: 8, alpha: "0950501a02c02c02c02c02c0" },
     ë: {
       advance: 6.17,
       left: 0,
@@ -2592,23 +2591,15 @@ export const label: Face = {
       height: 9,
       alpha: "03857001312006dd803d10a67b77aa7a66644c006508dcb1001100",
     },
-    Å: {
-      advance: 7.36,
+    č: {
+      advance: 6.01,
       left: 0,
-      top: -11,
-      width: 8,
-      height: 11,
-      alpha:
-        "000410000056800000194000001c5000007ac00000c2c20003c0770008824d000dbbbe304c000790960002e0",
+      top: -9,
+      width: 6,
+      height: 10,
+      alpha: "00001001b84000350006dd903d10a77800117700004c008708dcb1001100",
     },
-    ī: {
-      advance: 2.68,
-      left: -1,
-      top: -8,
-      width: 4,
-      height: 8,
-      alpha: "1aa8022201a002c002c002c002c002c0",
-    },
+    ï: { advance: 2.68, left: 0, top: -8, width: 3, height: 8, alpha: "a763221a02c02c02c02c02c0" },
     û: {
       advance: 6.33,
       left: 0,
@@ -2642,6 +2633,24 @@ export const label: Face = {
       alpha:
         "0000b2000002400001aeeb200c7006d14c0000a678000069780000695a0000871d4003e203dccd4000022000",
     },
+    Å: {
+      advance: 7.36,
+      left: 0,
+      top: -11,
+      width: 8,
+      height: 11,
+      alpha:
+        "000410000056800000194000001c5000007ac00000c2c20003c0770008824d000dbbbe304c000790960002e0",
+    },
+    í: { advance: 2.68, left: 0, top: -8, width: 3, height: 8, alpha: "0950501a02c02c02c02c02c0" },
+    ī: {
+      advance: 2.68,
+      left: -1,
+      top: -8,
+      width: 4,
+      height: 8,
+      alpha: "1aa8022201a002c002c002c002c002c0",
+    },
     Î: {
       advance: 2.97,
       left: -1,
@@ -2649,15 +2658,6 @@ export const label: Face = {
       width: 4,
       height: 11,
       alpha: "000006c5050500c000e000e000e000e000e000e000e0",
-    },
-    ï: { advance: 2.68, left: 0, top: -8, width: 3, height: 8, alpha: "a763221a02c02c02c02c02c0" },
-    č: {
-      advance: 6.01,
-      left: 0,
-      top: -9,
-      width: 6,
-      height: 10,
-      alpha: "00001001b84000350006dd903d10a77800117700004c008708dcb1001100",
     },
     ñ: {
       advance: 6.39,

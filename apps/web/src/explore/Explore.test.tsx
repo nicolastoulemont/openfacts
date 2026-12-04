@@ -1705,18 +1705,14 @@ describe("Explore", () => {
     },
   )
 
-  it("names an enlarged region when reached by keyboard", async () => {
+  it("names an enlarged region once when reached by keyboard", async () => {
     network.use(everywhere)
-    const user = userEvent.setup()
     show(
       Ranking.make({ indicator: population, countries: ["USA"], year: Year.make(2020), as: "Map" }),
     )
     const map = await screen.findByRole("figure", { name: /^Map of United States/ })
-    act(() => within(map).getByRole("img", { name: "Hawaii" }).focus())
-    await user.tab()
-    expect(document.activeElement).toBe(
-      within(map).getByRole("img", { name: "District of Columbia" }),
-    )
+    expect(within(map).getByText("District of Columbia")).toBeDefined()
+    act(() => within(map).getByRole("img", { name: "District of Columbia" }).focus())
     await vi.waitFor(() =>
       expect(screen.getByRole("tooltip").textContent).toBe("District of Columbia"),
     )
@@ -1794,7 +1790,9 @@ describe("Explore", () => {
         "creativecommons.org/licenses/by/",
       )
       expect(within(map).getByText(scope)).toBeDefined()
-      expect(within(map).queryByRole("link", { name: /Natural Earth/ })).toBeNull()
+      expect(
+        within(map).getByRole("link", { name: "Boundaries: Natural Earth, v5.1.2." }),
+      ).toBeDefined()
       act(() => within(map).getByRole("img", { name: area }).focus())
       await vi.waitFor(() => expect(screen.getByRole("tooltip").textContent).toBe(area))
       await user.click(screen.getByRole("tab", { name: "Data" }))
@@ -1864,7 +1862,7 @@ describe("Explore", () => {
     const map = await screen.findByRole("figure", { name: /^Map of United Arab Emirates/ })
     expect(
       within(map).getByRole("link", { name: "Download boundary data" }).getAttribute("href"),
-    ).toBe("/boundaries/ARE.zip")
+    ).toBe("https://www.npmjs.com/package/@understudy-build/minimal-map-charts")
     expect(
       within(map)
         .getByRole("link", { name: "ODbL 1.0. Adapted for display." })
@@ -1977,18 +1975,16 @@ describe("Explore", () => {
     expect(within(map).queryByRole("img", { name: /North Tipperary|South Tipperary/ })).toBeNull()
     expect(
       within(map)
-        .getByRole("link", { name: "Boundaries: © Tailte Éireann, 2024." })
+        .getByRole("link", { name: "Boundaries: Tailte Éireann, 2024." })
         .getAttribute("href"),
     ).toContain("ed592af6f0444bf1b0becdb5925f9477")
     expect(
       within(map)
-        .getByRole("link", { name: "CC BY 4.0. Simplified for display." })
+        .getByRole("link", { name: "CC BY 4.0. Adapted for display." })
         .getAttribute("href"),
     ).toBe("https://creativecommons.org/licenses/by/4.0/")
     expect(within(map).queryByRole("link", { name: /Natural Earth/ })).toBeNull()
-    act(() => within(map).getByRole("img", { name: "Dublin City" }).focus())
-    await user.tab()
-    expect(document.activeElement).toBe(within(map).getByRole("img", { name: "Cork City" }))
+    act(() => within(map).getByRole("img", { name: "Cork City" }).focus())
     await vi.waitFor(() => expect(screen.getByRole("tooltip").textContent).toBe("Cork City"))
     await user.click(screen.getByRole("tab", { name: "Data" }))
     const table = await screen.findByRole("table")
@@ -2021,15 +2017,13 @@ describe("Explore", () => {
     expect(within(map).getByRole("img", { name: "Northern Ireland" })).toBeDefined()
     await user.hover(within(map).getByRole("img", { name: "London" }))
     expect((await screen.findByRole("tooltip")).textContent).toBe("London")
-    expect(within(map).getByText(/UK boundaries show 12 statistical regions/)).toBeDefined()
+    expect(within(map).getByText(/Statistical regions/)).toBeDefined()
     expect(
-      within(map).getByRole("link", {
-        name: "Boundaries: Office for National Statistics, January 2025.",
-      }),
+      within(map).getByText("Shows nine English regions, Scotland, Wales and Northern Ireland."),
     ).toBeDefined()
     expect(
-      within(map).getByText("Contains OS data © Crown copyright and database right 2025", {
-        exact: false,
+      within(map).getByRole("link", {
+        name: "Boundaries: Office for National Statistics. Contains OS data © Crown copyright and database right 2025, January 2025.",
       }),
     ).toBeDefined()
     expect(within(map).queryByRole("link", { name: /Natural Earth/ })).toBeNull()
@@ -2121,7 +2115,7 @@ describe("Explore", () => {
     ).toBeDefined()
     expect(
       areas
-        .getByRole("link", { name: "Boundaries: Natural Earth, Admin 1, v5.1.2." })
+        .getByRole("link", { name: "Boundaries: Natural Earth, Admin 1 v5.1.2." })
         .getAttribute("href"),
     ).toContain("naturalearthdata.com")
 

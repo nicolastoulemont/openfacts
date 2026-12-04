@@ -1,5 +1,4 @@
 import { inYear, type Ranked } from "@repo/domain"
-import { bands } from "@repo/maps"
 import { lazy, Suspense } from "react"
 
 import { Skeleton } from "@/components/ui/skeleton"
@@ -20,7 +19,8 @@ interface RankedChartProps {
 
 // A ranking as bars or a map. One over time draws the year shown on a scale
 // fixed across its span: the bars' axis, or the map's shades, which follow
-// values rather than ranks.
+// values rather than ranks. The map draws every year of the span from the
+// whole ranking.
 export const RankedChart = ({ resolved, moving }: RankedChartProps) => {
   const { span, as } = resolved.view
   const fixed = span === undefined ? undefined : resolved.observations
@@ -28,7 +28,7 @@ export const RankedChart = ({ resolved, moving }: RankedChartProps) => {
   const draw = (shown: Ranked) =>
     as === "Map" ? (
       <Suspense fallback={<Skeleton className="aspect-2/1 w-full" />}>
-        <RankingMap resolved={shown} bands={fixed === undefined ? undefined : bands(fixed)} />
+        <RankingMap resolved={resolved} year={shown.view.year} />
       </Suspense>
     ) : (
       <RankingChart

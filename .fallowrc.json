@@ -19,7 +19,6 @@
   "ignoreExports": [
     // Alchemy loads the archive stack through its deploy command argument.
     { "file": "packages/infra/evals.run.ts", "exports": ["default"] },
-    { "file": "packages/infra/maps.run.ts", "exports": ["default"] },
     // Vitest reads the web tests' environment through its config path.
     { "file": "apps/web/test/environment.ts", "exports": ["default"] },
     // TanStack Router generates this file and decides what it exports.
@@ -41,20 +40,12 @@
   // Cloudflare calls a Durable Object's handlers.
   "usedClassMembers": [{ "implements": "DurableObject", "members": ["fetch", "alarm"] }],
   "effect": { "schemaExportsAsTypes": true },
-  // Two maps can project the same place at the same size, e.g. the Hawaii
-  // inset on North America and the Americas, so generated outlines repeat.
-  "duplicates": { "ignore": ["packages/maps/src/data/**"] },
   // shadcn's generated components are kept close to upstream rather than
   // restructured; complexity limits apply to our own code. Build scripts
-  // (apps/web/scripts, packages/maps/scripts, tools/brand) run by hand; tests check what they write
+  // (apps/web/scripts, tools/brand) run by hand; tests check what they write
   // (faces.gen.ts), not the scripts.
   "health": {
-    "ignore": [
-      "apps/web/src/components/ui/**",
-      "apps/web/scripts/**",
-      "packages/maps/scripts/**",
-      "tools/brand/**"
-    ]
+    "ignore": ["apps/web/src/components/ui/**", "apps/web/scripts/**", "tools/brand/**"]
   },
   "rules": {
     "unused-effect-layers": "error",
@@ -62,8 +53,7 @@
     "unproduced-catch-tags": "error"
   },
   // Dependencies point one way: web -> server -> domain. The machine package
-  // depends on nothing of ours, so web and server both build on it. Maps
-  // depend on domain, and web consumes their compiled public API. Infra
+  // depends on nothing of ours, so web and server both build on it. Infra
   // deploys the app and nothing imports it. A new package needs a zone before
   // CI passes.
   // Inside the server, platform and utils form the foundation, which every
@@ -78,7 +68,6 @@
       { "name": "brand", "patterns": ["tools/brand/**"] },
       { "name": "domain", "patterns": ["packages/domain/**"] },
       { "name": "machine", "patterns": ["packages/machine/**"] },
-      { "name": "maps", "patterns": ["packages/maps/**"] },
       { "name": "server-tests", "patterns": ["packages/server/src/**/tests/**"] },
       {
         "name": "server-tools",
@@ -117,7 +106,6 @@
       { "from": "brand", "allow": [] },
       { "from": "domain", "allow": [] },
       { "from": "machine", "allow": [] },
-      { "from": "maps", "allow": ["domain"] },
       { "from": "server-foundation", "allow": ["domain", "machine"] },
       {
         "from": "server-visitors",
@@ -309,7 +297,7 @@
           "server-workflows"
         ]
       },
-      { "from": "web", "allow": ["server", "server-workflows", "domain", "machine", "maps"] },
+      { "from": "web", "allow": ["server", "server-workflows", "domain", "machine"] },
       { "from": "infra", "allow": [] }
     ],
     "coverage": { "requireAllFiles": true }

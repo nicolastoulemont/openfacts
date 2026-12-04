@@ -1,13 +1,5 @@
-import {
-  type Change,
-  type Country,
-  countries,
-  inYear,
-  isRanked,
-  type ResolvedView,
-  type Trend,
-} from "@repo/domain"
-import { load, rings, type Sheet, shades, type Steps } from "@repo/maps"
+import { type Change, inYear, isRanked, type ResolvedView, type Trend } from "@repo/domain"
+import { cite, type Tone } from "@understudy-build/minimal-map-charts"
 import { Match, Predicate } from "effect"
 
 import { colors } from "@/explore/colors.gen"
@@ -21,6 +13,7 @@ import {
   subject,
   transformLabel,
 } from "@/explore/format"
+import { type Drawing, drawings, step } from "@/explore/map"
 import { changes, type Paired, pairs } from "@/explore/points"
 import { places } from "@/explore/preview"
 import { around, ticks } from "@/explore/scale"
@@ -28,6 +21,7 @@ import { around, ticks } from "@/explore/scale"
 import { type Canvas, canvas, fill, type Ink, line, png, rect, mapInks, text } from "./canvas.ts"
 import { body, label, title } from "./faces.gen.ts"
 import { fit, measure, wrap } from "./font.ts"
+import { rings } from "./rings.ts"
 
 // Link-preview cards are 600 by 315: the smallest size Facebook shows as a
 // large card. Text stays a little larger than half of 1200 by 630 would
@@ -354,9 +348,9 @@ const drawRelation = (image: Canvas, resolved: Paired, box: Box) => {
   }
 }
 
-// An outline scaled into the card from its top-left corner.
-const place = (outline: Steps, { x, y, scale }: { x: number; y: number; scale: number }) =>
-  rings(outline).map((ring) => ring.map(([px, py]) => [x + px * scale, y + py * scale] as const))
+// A map path scaled into the card from its top-left corner.
+const place = (path: string, { x, y, scale }: { x: number; y: number; scale: number }) =>
+  rings(path).map((ring) => ring.map(([px, py]) => [x + px * scale, y + py * scale] as const))
 
 // A one-pixel frame around a box.
 const frame = (image: Canvas, box: { x: number; y: number; width: number; height: number }) => {
@@ -372,37 +366,31 @@ const frame = (image: Canvas, box: { x: number; y: number; width: number; height
 const drawInsets = (
   image: Canvas,
   {
-    sheet,
-    inkOf,
+    scene,
     left,
     top,
     column,
     row,
   }: {
-    sheet: Sheet
-    inkOf: (country: Country) => Ink
+    scene: Drawing["scene"]
     left: number
     top: number
     column: number
     row: number
   },
 ) => {
-  for (const [index, inset] of sheet.insets.entries()) {
+  for (const [index, inset] of scene.insets.entries()) {
     const x = left + (index % 2) * (column + 8)
     const y = top + Math.floor(index / 2) * row
     const scale = Math.min(column / inset.width, (row - 18) / inset.height)
 
     frame(image, { x, y, width: inset.width * scale, height: inset.height * scale })
-    fill(
-      image,
-      place(inset.outline, { x, y, scale }),
-      inset.coverage === "Context" ? "border" : inkOf(inset.country),
-    )
+    fill(image, place(inset.path, { x, y, scale }), inkOf(inset.tone))
 
     // A single area's outline is its coast, not an interior regional border.
     // Stroking it at card scale erases narrow islands and atoll rims.
-    if (inset.areas !== undefined && inset.areas.length > 1) {
-      drawBorders(image, { outlines: inset.areas.map((area) => area.outline), at: { x, y, scale } })
+    if (inset.borders.length > 1) {
+      drawBorders(image, { paths: inset.borders.map((border) => border.path), at: { x, y, scale } })
     }
 
     text(image, label, fit(label, inset.name, column), {
@@ -416,10 +404,10 @@ const drawInsets = (
 // The same regional boundaries as the interactive map, scaled into the card.
 const drawBorders = (
   image: Canvas,
-  { outlines, at }: { outlines: ReadonlyArray<Steps>; at: { x: number; y: number; scale: number } },
+  { paths, at }: { paths: ReadonlyArray<string>; at: { x: number; y: number; scale: number } },
 ) => {
-  for (const outline of outlines) {
-    for (const ring of place(outline, at)) {
+  for (const path of paths) {
+    for (const ring of place(path, at)) {
       for (const [index, point] of ring.entries()) {
         const next = ring[(index + 1) % ring.length]
 
@@ -455,17 +443,17 @@ const drawMapKey = (
   }
 }
 
-const noticesOf = (sheet: Sheet) => {
-  const { subdivisions } = sheet
+// A shape's ink: its shade, as on the site, or the colour of a border for a
+// country without a value and for land shown for location only.
+const inkOf = (tone: Tone): Ink =>
+  tone.kind === "shade" || tone.kind === "middle" ? (mapInks[step(tone)] ?? "chart-1") : "border"
 
-  if (subdivisions === undefined) return []
+const noticesOf = ({ sheet, scene }: Drawing) => {
+  if (!Predicate.isTagged(sheet, "Country")) return []
 
+  // The regions' credit comes last, after any for the country's outline.
   const kind =
-    subdivisions.source === "Boundary"
-      ? subdivisions.credit.kind
-      : subdivisions.source === "ONS" || subdivisions.country === "ISL"
-        ? "Statistical"
-        : "Administrative"
+    sheet.country === "ISL" ? "Statistical" : (scene.credits.at(-1)?.kind ?? "Administrative")
 
   const geography = {
     Administrative: "Regional borders",
@@ -476,8 +464,8 @@ const noticesOf = (sheet: Sheet) => {
   return [
     "National value",
     geography[kind],
-    ...(sheet.insets.length === 0 ? [] : ["Insets rescaled"]),
-    ...(sheet.insets.some((inset) => inset.coverage === "Context")
+    ...(scene.insets.length === 0 ? [] : ["Insets rescaled"]),
+    ...(scene.insets.some((inset) => inset.tone.kind === "context")
       ? ["Context: location only"]
       : []),
   ]
@@ -485,54 +473,41 @@ const noticesOf = (sheet: Sheet) => {
 
 // A map shaded by rank, as on the site, then its insets, then the key. A
 // country without a value stays the colour of a border.
-const drawMap = (
-  image: Canvas,
-  { resolved, box, sheet }: { resolved: ResolvedView; box: Box; sheet: Sheet },
-) => {
-  const { byCountry, key } = shades(resolved.observations)
-
-  const inkOf = (country: Country): Ink => {
-    const shade = byCountry.get(country)
-
-    return shade === undefined ? "border" : (mapInks[shade] ?? "chart-1")
-  }
+const drawMap = (image: Canvas, { drawing, box }: { drawing: Drawing; box: Box }) => {
+  const { scene, key } = drawing
 
   const entries: ReadonlyArray<{ ink: Ink; text: string }> = [
     ...key.map(({ shade, low, high }) => ({
-      ink: mapInks[shade] ?? "chart-1",
+      ink: inkOf(shade),
       text: low === high ? formatCompact(low) : `${formatCompact(low)}–${formatCompact(high)}`,
     })),
     { ink: "border", text: "No data" },
   ]
 
-  const notices = noticesOf(sheet)
+  const notices = noticesOf(drawing)
 
   const room = widest([...entries.map((entry) => entry.text), ...notices]) + 30
-  const column = Math.max(64, Math.min(100, widest(sheet.insets.map((inset) => inset.name))))
-  const columns = Math.min(2, sheet.insets.length)
+  const column = Math.max(64, Math.min(100, widest(scene.insets.map((inset) => inset.name))))
+  const columns = Math.min(2, scene.insets.length)
   const insets = columns === 0 ? 0 : columns * (column + 8) + 8
-  const row = (box.bottom - box.top) / Math.max(1, Math.ceil(sheet.insets.length / 2))
+  const row = (box.bottom - box.top) / Math.max(1, Math.ceil(scene.insets.length / 2))
 
   const scale = Math.min(
-    (box.right - box.left - room - insets) / sheet.width,
-    (box.bottom - box.top) / sheet.height,
+    (box.right - box.left - room - insets) / scene.width,
+    (box.bottom - box.top) / scene.height,
   )
 
   const at = { x: box.left, y: box.top, scale }
 
-  fill(image, place(sheet.land, at), "land")
+  fill(image, place(scene.land, at), "land")
 
-  for (const { code } of countries) {
-    const outline = sheet.outlines[code]
+  for (const outline of scene.shapes) fill(image, place(outline.path, at), inkOf(outline.tone))
 
-    if (outline !== undefined) fill(image, place(outline, at), inkOf(code))
-  }
+  drawBorders(image, { paths: scene.borders.map((border) => border.path), at })
 
-  drawBorders(image, { outlines: sheet.subdivisions?.areas.map((area) => area.outline) ?? [], at })
+  const left = box.left + scene.width * scale + 16
 
-  const left = box.left + sheet.width * scale + 16
-
-  drawInsets(image, { sheet, inkOf, left, top: box.top, column, row })
+  drawInsets(image, { scene, left, top: box.top, column, row })
 
   drawMapKey(image, { entries, notices, x: left + insets, y: box.top })
 }
@@ -573,38 +548,13 @@ export const card = async (fetched: ResolvedView) => {
 
   const missing = resolved.missing.length === view.countries.length
 
-  const sheet =
-    !missing && Predicate.isTagged(view, "Ranking") && view.as === "Map"
-      ? await load(view.countries)
+  const drawing =
+    !missing && isRanked(resolved) && resolved.view.as === "Map"
+      ? (await drawings(resolved))(resolved.view.year)
       : undefined
 
-  const boundary =
-    sheet?.subdivisions?.source === "Boundary"
-      ? { ...sheet.subdivisions.credit, country: sheet.subdivisions.country }
-      : undefined
-
-  const credits =
-    boundary === undefined
-      ? Match.value(sheet?.subdivisions?.source).pipe(
-          Match.when("ONS", () => [
-            "Source: Office for National Statistics licensed under the Open Government Licence v.3.0",
-            "Contains OS data © Crown copyright and database right 2025",
-          ]),
-          Match.when("Tailte", () => [
-            "Boundaries: © Tailte Éireann, 2024. CC BY 4.0. Simplified for display.",
-          ]),
-          Match.when("LandBoard", () => [
-            "Boundaries: Estonian Land and Spatial Development Board, 12 November 2026.",
-          ]),
-          Match.orElse(() => []),
-        )
-      : [
-          `Boundaries: ${boundary.publisher}, ${boundary.vintage}.`,
-          `${boundary.license}. Adapted for display.`,
-          ...(boundary.license.startsWith("ODbL") || boundary.license.startsWith("CC BY-SA")
-            ? [`${boundary.licenseUrl} https://openfacts.app/boundaries/${boundary.country}.zip`]
-            : []),
-        ]
+  // Each source of the map's boundaries, as its licence asks to be credited.
+  const credits = drawing?.scene.credits.map(cite) ?? []
 
   const creditRows = credits.flatMap((credit) =>
     wrap(label, credit, { width: width - 2 * margin, lines: 3 }),
@@ -654,9 +604,9 @@ export const card = async (fetched: ResolvedView) => {
     Match.valueTags(resolved.view, {
       Trend: (trend) => drawTrend(image, resolved, trend, box),
       Ranking: () =>
-        sheet === undefined
+        drawing === undefined
           ? drawRanking(image, resolved, box)
-          : drawMap(image, { resolved, box, sheet }),
+          : drawMap(image, { drawing, box }),
       Change: (change) => drawChange(image, resolved, change, box),
     })
   }
